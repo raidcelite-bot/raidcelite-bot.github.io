@@ -1,36 +1,49 @@
 // ===== إعدادات المتجر (عدّلها هنا فقط) =====
 const WHATSAPP = '213660018673';   // رقم واتساب بالصيغة الدولية
 const TELEGRAM_USER = '';          // اسم مستخدم تليغرام بدون @ (اتركه فارغاً لاستعمال الرقم)
-const DISCOUNT_FROM = 15;          // الخصم عند 15 باكي أو أكثر
+const DISCOUNT_FROM = 10;          // الخصم عند 10 باكيات أو أكثر
 const SOLD_OUT = ['satin-2', 'satin-4', 'crepe-2'];  // منتجات غير متوفرة (احذف الرمز لإعادة المنتج)
 const DISCOUNT_RATE = 0.03;        // 3%
 
 // ===== المنتجات =====
 // الصور: ترفع مع الملفات مباشرة بنفس الاسم (مثلاً qatifa-1.jpg)
+const ALL_CAT = { id: 'all', name: 'الكل' };
 const CATS = [
-  { id: 'qatifa', name: 'شوشوات قطيفة', fabric: 'قطيفة' },
-  { id: 'satin',  name: 'شوشوات ساتان', fabric: 'ساتان' },
-  { id: 'crepe',  name: 'شوشوات كريب',  fabric: 'كريب' }
+  { id: 'qatifa', name: 'شوشوات قطيفة', fabric: 'قطيفة', keys: [1, 2, 3, 4, 's1', 's2', 'v1', 'v2'] },
+  { id: 'satin',  name: 'شوشوات ساتان', fabric: 'ساتان', keys: [1, 2, 3, 4, 's1', 's2', 'v1', 'v2'] },
+  { id: 'crepe',  name: 'شوشوات كريب',  fabric: 'كريب',  keys: [1, 2, 'v1'] }
 ];
-const MODELS = [
-  { key: 1, label: 'ملون بسيط', price: 700 },
-  { key: 2, label: 'ملون مزين بالعقروش', price: 900 },
-  { key: 3, label: 'أسود بسيط', price: 700 },
-  { key: 4, label: 'أسود مزين بالعقروش', price: 900 }
-];
+const MODELS = {
+  1:    { label: 'ملون بسيط', price: 700 },
+  2:    { label: 'ملون مزين بالعقروش', price: 900 },
+  3:    { label: 'أسود بسيط', price: 700 },
+  4:    { label: 'أسود مزين بالعقروش', price: 900 },
+  's1': { label: 'ملون صغير الحجم', price: 500 },
+  's2': { label: 'أسود صغير الحجم', price: 500 },
+  'v1': { label: 'ملون بسيط (شو فوليم)', price: 960 },
+  'v2': { label: 'أسود بسيط (شو فوليم)', price: 960 }
+};
 const PRODUCTS = [];
 CATS.forEach(c => {
-  const count = c.id === 'crepe' ? 2 : 4;
-  MODELS.slice(0, count).forEach(m => PRODUCTS.push({
-    id: c.id + '-' + m.key, cat: c.id,
-    name: 'شوشوات ' + c.fabric + ' ' + m.label,
-    soldout: SOLD_OUT.includes(c.id + '-' + m.key), price: m.price, img: c.id + '-' + m.key + '.jpg'
-  }));
+  c.keys.forEach(k => {
+    const m = MODELS[k];
+    PRODUCTS.push({
+      id: c.id + '-' + k, cat: c.id,
+      name: 'شوشوات ' + c.fabric + ' ' + m.label,
+      soldout: SOLD_OUT.includes(c.id + '-' + k), price: m.price, img: c.id + '-' + k + '.jpg'
+    });
+  });
 });
+// ترتيب عشوائي لفئة "الكل" (يتغير مع كل زيارة أو تحديث للصفحة)
+const SHUFFLED = PRODUCTS.slice();
+for (let i = SHUFFLED.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i + 1));
+  [SHUFFLED[i], SHUFFLED[j]] = [SHUFFLED[j], SHUFFLED[i]];
+}
 
 // ===== الحالة =====
 const cart = {};   // id -> الكمية
-let activeCat = CATS[0].id;
+let activeCat = ALL_CAT.id;
 const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n) + ' د.ج';
 
@@ -43,11 +56,11 @@ function totals() {
 
 // ===== العرض =====
 function renderCats() {
-  $('cats').innerHTML = CATS.map(c =>
+  $('cats').innerHTML = [ALL_CAT].concat(CATS).map(c =>
     `<button class="cat ${c.id === activeCat ? 'on' : ''}" data-cat="${c.id}">${c.name}</button>`).join('');
 }
 function renderProducts() {
-  $('products').innerHTML = PRODUCTS.filter(p => p.cat === activeCat).map(p => `
+  $('products').innerHTML = (activeCat === 'all' ? SHUFFLED : PRODUCTS.filter(p => p.cat === activeCat)).map(p => `
     <article class="card ${p.soldout ? 'sold' : ''}">
       <div class="pic" style="background-image:url('${p.img}')">${p.soldout ? '<em class="badge">غير متوفر حالياً</em>' : ''}</div>
       <h4>${p.name}</h4>
