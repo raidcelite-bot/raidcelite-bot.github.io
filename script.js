@@ -20,8 +20,8 @@ const MODELS = {
   4:    { label: 'أسود مزين بالعقروش', price: 900 },
   's1': { label: 'ملون صغير الحجم', price: 500 },
   's2': { label: 'أسود صغير الحجم', price: 500 },
-  'v1': { label: 'ملون بسيط (شو فوليم)', price: 960 },
-  'v2': { label: 'أسود بسيط (شو فوليم)', price: 960 }
+  'v1': { label: 'ملون بسيط كبيرة الحجم (شوشو فوليم)', price: 960, pack: 12 },
+  'v2': { label: 'أسود بسيط كبيرة الحجم (شوشو فوليم)', price: 960, pack: 12 }
 };
 const PRODUCTS = [];
 CATS.forEach(c => {
@@ -29,7 +29,7 @@ CATS.forEach(c => {
     const m = MODELS[k];
     PRODUCTS.push({
       id: c.id + '-' + k, cat: c.id,
-      name: 'شوشوات ' + c.fabric + ' ' + m.label,
+      name: 'شوشوات ' + c.fabric + ' ' + m.label, pack: m.pack || 20,
       soldout: SOLD_OUT.includes(c.id + '-' + k), price: m.price, img: c.id + '-' + k + '.jpg'
     });
   });
@@ -64,7 +64,7 @@ function renderProducts() {
     <article class="card ${p.soldout ? 'sold' : ''}">
       <div class="pic" style="background-image:url('${p.img}')">${p.soldout ? '<em class="badge">غير متوفر حالياً</em>' : ''}</div>
       <h4>${p.name}</h4>
-      <div class="price">${p.price} د.ج / باكي</div>
+      <div class="price">${p.price} د.ج / ${p.pack} قطعة في الباكي</div>
       ${p.soldout ? '<div class="na">غير متوفر حالياً - نفدت الكمية</div>' : `<div class="step">
         <button data-add="${p.id}" aria-label="زيادة">+</button>
         <span id="q-${p.id}">${cart[p.id] || 0}</span>
