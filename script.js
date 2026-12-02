@@ -4,7 +4,8 @@ const TELEGRAM_USER = '';          // اسم مستخدم تليغرام بدو�
 const DISCOUNT_FROM = 10;          // الخصم عند 10 باكيات أو أكثر
 const SOLD_OUT = ['satin-2', 'satin-4', 'crepe-2'];  // منتجات غير متوفرة (احذف الرمز لإعادة المنتج)
 const DISCOUNT_RATE = 0.03;        // 3%
-const BAR_FROM = 7;                // يظهر شريط التحفيز ابتداءً من 7 باكيات
+const BAR_FROM = 6;                // تظهر رسالة التحفيز ابتداءً من 6 باكيات
+const MSG_SECONDS = 7;             // مدة بقاء رسالة المبروك بالثواني
 
 // ===== المنتجات =====
 // الصور: ترفع مع الملفات مباشرة بنفس الاسم (مثلاً qatifa-1.jpg)
@@ -36,7 +37,7 @@ CATS.forEach(c => {
   });
 });
 // ترتيب عشوائي لفئة "الكل" (يتغير مع كل زيارة أو تحديث للصفحة)
-const SHUFFLED = PRODUCTS.slice();
+const SHUFFLED = PRODUCTS.filter(p => !p.soldout);   // المنتجات غير المتوفرة لا تظهر في فئة الكل
 for (let i = SHUFFLED.length - 1; i > 0; i--) {
   const j = Math.floor(Math.random() * (i + 1));
   [SHUFFLED[i], SHUFFLED[j]] = [SHUFFLED[j], SHUFFLED[i]];
@@ -89,40 +90,43 @@ function setText(el, v) {
 function barText(q) {
   const n = DISCOUNT_FROM - q, pct = Math.round(DISCOUNT_RATE * 100);
   const more = n === 1 ? 'باكي واحداً آخر' : n === 2 ? 'باكيين آخرين' : n + ' باكيات أخرى';
-  return q >= DISCOUNT_FROM ? `مبروك! تم تفعيل خصم ${pct}% على طلبيتك 🎉`
-    : `أضف ${more} لتفعيل خصم ${pct}% الفوري`;
+  return q >= DISCOUNT_FROM ? 'مبروك! تم تفعيل الخصم لطلبيتك 🎉'
+    : `أضف ${more} للاستفادة من تخفيض ${pct}%`;
 }
-function placeBar() {
-  const b = $('cartBtn'), bar = $('discBar');
-  if (!b.offsetWidth) return;
-  const cs = getComputedStyle(b);
-  const bottom = parseFloat(cs.bottom), left = parseFloat(cs.left);
-  if (isNaN(bottom) || isNaN(left)) return;
-  bar.style.left = left + 'px'; bar.style.right = 'auto';
-  bar.style.width = b.offsetWidth + 'px';
-  bar.style.bottom = (bottom + b.offsetHeight + 8) + 'px';
+// حلقة التقدم حول الدائرة
+const RING_C = 2 * Math.PI * 28;
+function updateRing(q) {
+  const p = Math.min(1, q / DISCOUNT_FROM);
+  $('ringFill').style.strokeDashoffset = (RING_C * (1 - p)).toFixed(2);
+  $('cartBtn').classList.toggle('full', q >= DISCOUNT_FROM);
 }
-function updateBar(q) {
-  const bar = $('discBar');
-  const show = q >= BAR_FROM;
-  if (show) {
-    placeBar();
-    $('dbText').textContent = barText(q);
-    $('dbFill').style.width = Math.min(100, q / DISCOUNT_FROM * 100) + '%';
+// رسالة التحفيز العلوية: تبقى ظاهرة من 6 إلى 9، وبعد المبروك تختفي بعد 7 ثوان
+let toastState = 'none', toastTimer = null, toastExpired = false;
+function updateToast(q) {
+  const state = q >= DISCOUNT_FROM ? 'done' : q >= BAR_FROM ? 'hint' : 'none';
+  const el = $('discBar');
+  if (state !== toastState) {
+    clearTimeout(toastTimer);
+    toastState = state; toastExpired = false;
+    if (state === 'done') {
+      toastTimer = setTimeout(() => { toastExpired = true; el.classList.remove('show'); }, MSG_SECONDS * 1000);
+    }
   }
-  bar.classList.toggle('show', show);
-  bar.classList.toggle('done', q >= DISCOUNT_FROM);
+  const visible = state === 'hint' || (state === 'done' && !toastExpired);
+  if (visible) $('dbText').textContent = barText(q);
+  el.classList.toggle('show', visible);
+  el.classList.toggle('done', state === 'done');
 }
 function renderCart(fromInput) {
   const t = totals();
-  $('cartTotal').textContent = fmt(t.total);
   setText($('cartCount'), t.qty);
   $('sumQty').textContent = t.qty;
   $('sumTotal').textContent = fmt(t.total);
   $('discRow').classList.toggle('hidden', t.disc === 0);
   $('sumDisc').textContent = '- ' + fmt(t.disc);
   $('cartBtn').classList.toggle('is-off', t.qty === 0);
-  updateBar(t.qty);
+  updateRing(t.qty);
+  updateToast(t.qty);
 
   const ae = document.activeElement;
   const editing = fromInput === true && ae && ae.closest && ae.closest('#items');
@@ -189,7 +193,6 @@ document.addEventListener('change', e => {
 document.addEventListener('focusin', e => {
   if (e.target.dataset && e.target.dataset.qty) e.target.select();
 });
-window.addEventListener('resize', () => { if ($('discBar').classList.contains('show')) placeBar(); });
 
 function openModal() {
   renderCart();
