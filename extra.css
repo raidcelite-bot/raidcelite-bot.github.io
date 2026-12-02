@@ -1,0 +1,70 @@
+/* ===== extra.css: تحسينات الواجهة (يُحمَّل بعد style.css ولا يعدّله) ===== */
+:root{--x-gold:#c9a227;--x-ease:cubic-bezier(.22,.9,.3,1);--x-spring:cubic-bezier(.2,.9,.25,1.12)}
+
+/* ---- شريط الفئات: حبوب دائرية في سطر واحد قابل للسحب ---- */
+#cats{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 10px;margin-bottom:6px;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none}
+#cats::-webkit-scrollbar{display:none}
+#cats .cat{flex:0 0 auto;white-space:nowrap;border-radius:999px;padding:10px 20px;scroll-snap-align:center;
+  transition:background-color .25s,color .25s,border-color .25s,transform .15s}
+#cats .cat:active{transform:scale(.94)}
+
+/* ---- شبكة المنتجات: منتجان في كل سطر ---- */
+#products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:700px){#products{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media (min-width:1000px){#products{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#products .card{display:flex;flex-direction:column;padding:8px;border-radius:16px;min-width:0}
+#products .pic{width:100%;height:auto;aspect-ratio:4/3;background-size:cover;background-position:center;border-radius:12px;margin:0}
+#products .card h4{font-size:13px;line-height:1.55;margin:8px 2px 4px;font-weight:700}
+#products .price{font-size:12px;line-height:1.6;margin:0 2px 8px}
+#products .price .unit{display:block;margin-top:2px;font-size:11.5px;font-weight:600;color:#6f6a5f}
+#products .na{font-size:12px;margin:auto 2px 2px}
+#products .step{margin-top:auto;display:flex;align-items:center;gap:4px;padding:4px}
+#products .step button{flex:0 0 38px;width:38px;height:38px;min-width:0;padding:0;font-size:18px;border-radius:10px;line-height:1}
+
+/* ---- خانة الكمية ---- */
+input.qty{flex:1 1 auto;min-width:0;width:100%;text-align:center;font:inherit;font-weight:700;font-size:16px;
+  border:0;background:transparent;color:inherit;padding:6px 0;margin:0;border-radius:10px;outline:none;-moz-appearance:textfield}
+input.qty:focus{background:rgba(201,162,39,.14);box-shadow:0 0 0 2px var(--x-gold)}
+.sheet .mini input.qty{flex:0 0 auto;width:54px!important;padding:6px 2px!important;margin:0!important;
+  border:1px solid #d9d9df!important;border-radius:10px!important;background:#fff}
+.sheet .mini .lt{min-width:74px;text-align:left}
+
+/* ---- زر الفاتورة: يظهر فقط عند وجود منتج ---- */
+.cart-btn{transition:opacity .3s,translate .45s var(--x-spring),visibility .3s,transform .15s;will-change:translate}
+.cart-btn.is-off{opacity:0;visibility:hidden;translate:0 140%;pointer-events:none}
+.cart-btn:active{transform:scale(.96)}
+
+/* ---- شريط الخصم التفاعلي ---- */
+.disc-bar{position:fixed;z-index:6;left:12px;right:12px;bottom:110px;box-sizing:border-box;padding:10px 14px 12px;
+  background:#fff7dd;border:1px solid var(--x-gold);border-radius:18px;color:#1a1a1a;box-shadow:0 6px 20px rgba(0,0,0,.12);
+  opacity:0;visibility:hidden;translate:0 16px;pointer-events:none;
+  transition:opacity .3s,translate .45s var(--x-spring),visibility .3s,background-color .35s,border-color .35s}
+.disc-bar.show{opacity:1;visibility:visible;translate:0 0}
+.db-text{font-size:13px;font-weight:700;line-height:1.6;margin-bottom:8px;text-align:center}
+.db-track{height:8px;border-radius:99px;background:rgba(0,0,0,.1);overflow:hidden}
+.db-track i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#e6c34f,#c9a227);
+  transition:width .5s var(--x-ease),background .35s}
+.disc-bar.done{background:#e9f9ee;border-color:#25a244}
+.disc-bar.done .db-track i{background:linear-gradient(90deg,#4cd37b,#25a244)}
+
+/* ---- نافذة الفاتورة: فتح وإغلاق نابضان ---- */
+.modal{opacity:0;transition:opacity .28s ease}
+.modal.show{opacity:1}
+.modal .sheet{animation:none!important;transform:translateY(48px) scale(.97);transition:transform .42s var(--x-spring)}
+.modal.show .sheet{transform:none}
+
+/* ---- لمسات تفاعلية ---- */
+.step button,.mini button,.send button,.gps,.sheet-head button{transition:transform .12s,background-color .2s}
+.step button:active,.mini button:active,.send button:active,.gps:active,.sheet-head button:active{transform:scale(.9)}
+
+@media (prefers-reduced-motion:no-preference){
+  #products .card{animation:xCardIn .4s var(--x-ease) both;animation-delay:min(calc(var(--i,0) * 32ms),260ms)}
+  .bump{animation:xBump .32s var(--x-spring)}
+}
+@keyframes xCardIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes xBump{0%{transform:scale(1)}45%{transform:scale(1.28)}100%{transform:scale(1)}}
+
+@media (prefers-reduced-motion:reduce){
+  .modal,.modal .sheet,.cart-btn,.disc-bar,.db-track i,#cats .cat{transition:none}
+}
