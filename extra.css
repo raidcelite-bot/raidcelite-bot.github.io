@@ -30,23 +30,30 @@ input.qty:focus{background:rgba(201,162,39,.14);box-shadow:0 0 0 2px var(--x-gol
   border:1px solid #d9d9df!important;border-radius:10px!important;background:#fff}
 .sheet .mini .lt{min-width:74px;text-align:left}
 
-/* ---- زر الفاتورة: يظهر فقط عند وجود منتج ---- */
-.cart-btn{transition:opacity .3s,translate .45s var(--x-spring),visibility .3s,transform .15s;will-change:translate}
-.cart-btn.is-off{opacity:0;visibility:hidden;translate:0 140%;pointer-events:none}
-.cart-btn:active{transform:scale(.96)}
+/* ---- زر الفاتورة: دائرة صغيرة بحلقة تقدم خضراء ---- */
+#cartBtn{position:fixed;left:16px;right:auto;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:66px;height:66px;max-width:none;
+  margin:0;padding:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:#0d0d0f;color:#fff;border:1px solid var(--x-gold);box-shadow:0 8px 22px rgba(0,0,0,.35);z-index:5;cursor:pointer;
+  transition:opacity .3s,scale .45s var(--x-spring),translate .45s var(--x-spring),visibility .3s,box-shadow .4s,transform .15s}
+#cartBtn.is-off{opacity:0;visibility:hidden;scale:.4;translate:0 40%;pointer-events:none}
+#cartBtn:active{transform:scale(.93)}
+#cartBtn .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+#cartBtn .ring-bg{fill:none;stroke:rgba(255,255,255,.16);stroke-width:4}
+#cartBtn .ring-fill{fill:none;stroke:#2fd36b;stroke-width:4;stroke-linecap:round;stroke-dasharray:175.93;stroke-dashoffset:175.93;
+  transition:stroke-dashoffset .55s var(--x-ease)}
+#cartBtn .cart-ico{width:22px;height:22px;color:var(--x-gold);position:relative}
+#cartBtn .cc{position:relative;font-size:15px;font-weight:800;line-height:1;color:#fff}
+#cartBtn.full{box-shadow:0 0 0 3px rgba(47,211,107,.25),0 8px 22px rgba(0,0,0,.35)}
 
-/* ---- شريط الخصم التفاعلي ---- */
-.disc-bar{position:fixed;z-index:6;left:12px;right:12px;bottom:110px;box-sizing:border-box;padding:10px 14px 12px;
-  background:#fff7dd;border:1px solid var(--x-gold);border-radius:18px;color:#1a1a1a;box-shadow:0 6px 20px rgba(0,0,0,.12);
-  opacity:0;visibility:hidden;translate:0 16px;pointer-events:none;
-  transition:opacity .3s,translate .45s var(--x-spring),visibility .3s,background-color .35s,border-color .35s}
-.disc-bar.show{opacity:1;visibility:visible;translate:0 0}
-.db-text{font-size:13px;font-weight:700;line-height:1.6;margin-bottom:8px;text-align:center}
-.db-track{height:8px;border-radius:99px;background:rgba(0,0,0,.1);overflow:hidden}
-.db-track i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#e6c34f,#c9a227);
-  transition:width .5s var(--x-ease),background .35s}
+/* ---- رسالة التحفيز العلوية ---- */
+.disc-bar{position:fixed;z-index:6;left:50%;right:auto;bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px);
+  width:min(92vw,440px);box-sizing:border-box;padding:12px 16px;background:#fff7dd;border:1px solid var(--x-gold);border-radius:16px;
+  color:#1a1a1a;box-shadow:0 6px 20px rgba(0,0,0,.16);text-align:center;
+  opacity:0;visibility:hidden;translate:-50% -28px;pointer-events:none;
+  transition:opacity .35s,translate .5s var(--x-spring),visibility .35s,background-color .35s,border-color .35s}
+.disc-bar.show{opacity:1;visibility:visible;translate:-50% 0}
 .disc-bar.done{background:#e9f9ee;border-color:#25a244}
-.disc-bar.done .db-track i{background:linear-gradient(90deg,#4cd37b,#25a244)}
+.db-text{font-size:14px;font-weight:700;line-height:1.6}
 
 /* ---- نافذة الفاتورة: فتح وإغلاق نابضان ---- */
 .modal{opacity:0;transition:opacity .28s ease}
@@ -61,10 +68,12 @@ input.qty:focus{background:rgba(201,162,39,.14);box-shadow:0 0 0 2px var(--x-gol
 @media (prefers-reduced-motion:no-preference){
   #products .card{animation:xCardIn .4s var(--x-ease) both;animation-delay:min(calc(var(--i,0) * 32ms),260ms)}
   .bump{animation:xBump .32s var(--x-spring)}
+  #cartBtn.full:not(.is-off){animation:xPulse .7s var(--x-spring) 2}
 }
 @keyframes xCardIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes xPulse{0%,100%{scale:1}50%{scale:1.1}}
 @keyframes xBump{0%{transform:scale(1)}45%{transform:scale(1.28)}100%{transform:scale(1)}}
 
 @media (prefers-reduced-motion:reduce){
-  .modal,.modal .sheet,.cart-btn,.disc-bar,.db-track i,#cats .cat{transition:none}
+  .modal,.modal .sheet,#cartBtn,.disc-bar,#cartBtn .ring-fill,#cats .cat{transition:none}
 }
