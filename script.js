@@ -4,6 +4,7 @@ const TELEGRAM_USER = '';          // اسم مستخدم تليغرام بدو�
 const DISCOUNT_FROM = 10;          // الخصم عند 10 باكيات أو أكثر
 const SOLD_OUT = ['satin-2', 'satin-4', 'crepe-2'];  // منتجات غير متوفرة (احذف الرمز لإعادة المنتج)
 const DISCOUNT_RATE = 0.03;        // 3%
+const BAR_FROM = 7;                // يظهر شريط التحفيز ابتداءً من 7 باكيات
 
 // ===== المنتجات =====
 // الصور: ترفع مع الملفات مباشرة بنفس الاسم (مثلاً qatifa-1.jpg)
@@ -59,56 +60,153 @@ function renderCats() {
   $('cats').innerHTML = [ALL_CAT].concat(CATS).map(c =>
     `<button class="cat ${c.id === activeCat ? 'on' : ''}" data-cat="${c.id}">${c.name}</button>`).join('');
 }
+const unitPrice = p => +(p.price / p.pack).toFixed(1);
+function qtyInput(id) {
+  return `<input class="qty" data-qty="${id}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="الكمية" value="${cart[id] || 0}">`;
+}
 function renderProducts() {
-  $('products').innerHTML = (activeCat === 'all' ? SHUFFLED : PRODUCTS.filter(p => p.cat === activeCat)).map(p => `
-    <article class="card ${p.soldout ? 'sold' : ''}">
+  const list = activeCat === 'all' ? SHUFFLED : PRODUCTS.filter(p => p.cat === activeCat);
+  $('products').innerHTML = list.map((p, i) => `
+    <article class="card ${p.soldout ? 'sold' : ''}" style="--i:${i}">
       <div class="pic" style="background-image:url('${p.img}')">${p.soldout ? '<em class="badge">غير متوفر حالياً</em>' : ''}</div>
       <h4>${p.name}</h4>
-      <div class="price">${p.price} د.ج / ${p.pack} قطعة في الباكي</div>
+      <div class="price">${p.price} د.ج / ${p.pack} قطعة في الباكي<span class="unit">${unitPrice(p)} د.ج للقطعة</span></div>
       ${p.soldout ? '<div class="na">غير متوفر حالياً - نفدت الكمية</div>' : `<div class="step">
         <button data-add="${p.id}" aria-label="زيادة">+</button>
-        <span id="q-${p.id}">${cart[p.id] || 0}</span>
+        ${qtyInput(p.id)}
         <button data-sub="${p.id}" aria-label="إنقاص">-</button>
       </div>`}
     </article>`).join('');
 }
-function renderCart() {
+function bump(el) {
+  if (!el) return;
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+function setText(el, v) {
+  const t = String(v);
+  if (el.textContent !== t) { el.textContent = t; bump(el); }
+}
+function barText(q) {
+  const n = DISCOUNT_FROM - q, pct = Math.round(DISCOUNT_RATE * 100);
+  const more = n === 1 ? 'باكي واحداً آخر' : n === 2 ? 'باكيين آخرين' : n + ' باكيات أخرى';
+  return q >= DISCOUNT_FROM ? `مبروك! تم تفعيل خصم ${pct}% على طلبيتك 🎉`
+    : `أضف ${more} لتفعيل خصم ${pct}% الفوري`;
+}
+function placeBar() {
+  const b = $('cartBtn'), bar = $('discBar');
+  if (!b.offsetWidth) return;
+  const cs = getComputedStyle(b);
+  const bottom = parseFloat(cs.bottom), left = parseFloat(cs.left);
+  if (isNaN(bottom) || isNaN(left)) return;
+  bar.style.left = left + 'px'; bar.style.right = 'auto';
+  bar.style.width = b.offsetWidth + 'px';
+  bar.style.bottom = (bottom + b.offsetHeight + 8) + 'px';
+}
+function updateBar(q) {
+  const bar = $('discBar');
+  const show = q >= BAR_FROM;
+  if (show) {
+    placeBar();
+    $('dbText').textContent = barText(q);
+    $('dbFill').style.width = Math.min(100, q / DISCOUNT_FROM * 100) + '%';
+  }
+  bar.classList.toggle('show', show);
+  bar.classList.toggle('done', q >= DISCOUNT_FROM);
+}
+function renderCart(fromInput) {
   const t = totals();
   $('cartTotal').textContent = fmt(t.total);
-  $('cartCount').textContent = t.qty;
+  setText($('cartCount'), t.qty);
   $('sumQty').textContent = t.qty;
   $('sumTotal').textContent = fmt(t.total);
   $('discRow').classList.toggle('hidden', t.disc === 0);
   $('sumDisc').textContent = '- ' + fmt(t.disc);
-  const lines = PRODUCTS.filter(p => cart[p.id]).map(p => `
-    <div class="line">
-      <div><b>${p.name}</b><small>${cart[p.id]} × ${p.price} د.ج</small></div>
-      <div class="mini">
-        <button data-add="${p.id}">+</button><b>${cart[p.id]}</b><button data-sub="${p.id}">-</button>
-        <b>${fmt(cart[p.id] * p.price)}</b>
-      </div>
-    </div>`).join('');
-  $('items').innerHTML = lines || '<p class="empty">الفاتورة فارغة، اختر منتجات أولاً.</p>';
-  PRODUCTS.forEach(p => { const el = $('q-' + p.id); if (el) el.textContent = cart[p.id] || 0; });
+  $('cartBtn').classList.toggle('is-off', t.qty === 0);
+  updateBar(t.qty);
+
+  const ae = document.activeElement;
+  const editing = fromInput === true && ae && ae.closest && ae.closest('#items');
+  if (!editing) {
+    const lines = PRODUCTS.filter(p => cart[p.id]).map(p => `
+      <div class="line">
+        <div><b>${p.name}</b><small data-ls="${p.id}">${cart[p.id]} × ${p.price} د.ج</small></div>
+        <div class="mini">
+          <button data-add="${p.id}">+</button>${qtyInput(p.id)}<button data-sub="${p.id}">-</button>
+          <b class="lt" data-lt="${p.id}">${fmt(cart[p.id] * p.price)}</b>
+        </div>
+      </div>`).join('');
+    $('items').innerHTML = lines || '<p class="empty">الفاتورة فارغة، اختر منتجات أولاً.</p>';
+  } else {
+    PRODUCTS.forEach(p => {
+      const ls = document.querySelector(`[data-ls="${p.id}"]`), lt = document.querySelector(`[data-lt="${p.id}"]`);
+      if (ls) ls.textContent = `${cart[p.id] || 0} × ${p.price} د.ج`;
+      if (lt) lt.textContent = fmt((cart[p.id] || 0) * p.price);
+    });
+  }
+  document.querySelectorAll('input[data-qty]').forEach(el => {
+    if (el === ae) return;
+    const v = String(cart[el.dataset.qty] || 0);
+    if (el.value !== v) { el.value = v; bump(el); }
+  });
 }
-function change(id, d) {
+function setQty(id, n) {
   const pr = PRODUCTS.find(x => x.id === id);
   if (!pr || pr.soldout) return;
-  cart[id] = Math.max(0, (cart[id] || 0) + d);
-  if (!cart[id]) delete cart[id];
+  n = Math.max(0, Math.min(999, n || 0));
+  if (n) cart[id] = n; else delete cart[id];
+}
+function change(id, d) {
+  setQty(id, (cart[id] || 0) + d);
   renderCart();
 }
 
 // ===== الأحداث =====
 document.addEventListener('click', e => {
   const t = e.target;
-  if (t.dataset.cat) { activeCat = t.dataset.cat; renderCats(); renderProducts(); }
+  if (t.dataset.cat && t.dataset.cat !== activeCat) {
+    activeCat = t.dataset.cat;
+    document.querySelectorAll('#cats .cat').forEach(b => b.classList.toggle('on', b === t));
+    const nav = $('cats'), nr = nav.getBoundingClientRect(), br = t.getBoundingClientRect();
+    nav.scrollBy({ left: (br.left + br.width / 2) - (nr.left + nr.width / 2), behavior: 'smooth' });
+    renderProducts();
+  }
   if (t.dataset.add) change(t.dataset.add, 1);
   if (t.dataset.sub) change(t.dataset.sub, -1);
 });
-$('cartBtn').onclick = () => $('modal').classList.remove('hidden');
-$('closeModal').onclick = () => $('modal').classList.add('hidden');
-$('modal').onclick = e => { if (e.target.id === 'modal') $('modal').classList.add('hidden'); };
+// إدخال الكمية يدوياً
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el.dataset || !el.dataset.qty) return;
+  const clean = el.value.replace(/\D/g, '').slice(0, 3);
+  if (clean !== el.value) el.value = clean;
+  setQty(el.dataset.qty, parseInt(clean || '0', 10));
+  renderCart(true);
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset && el.dataset.qty) el.value = cart[el.dataset.qty] || 0;
+});
+document.addEventListener('focusin', e => {
+  if (e.target.dataset && e.target.dataset.qty) e.target.select();
+});
+window.addEventListener('resize', () => { if ($('discBar').classList.contains('show')) placeBar(); });
+
+function openModal() {
+  renderCart();
+  const m = $('modal');
+  m.classList.remove('hidden'); void m.offsetWidth; m.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  const m = $('modal');
+  m.classList.remove('show');
+  document.body.style.overflow = '';
+  setTimeout(() => { if (!m.classList.contains('show')) m.classList.add('hidden'); }, 320);
+}
+$('cartBtn').onclick = openModal;
+$('closeModal').onclick = closeModal;
+$('modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
 let gpsLink = '';
 $('gpsBtn').onclick = () => {
